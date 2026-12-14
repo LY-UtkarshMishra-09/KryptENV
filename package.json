@@ -14,7 +14,7 @@
     "activationEvents": [
         "onStartupFinished"
     ],
-    "main": "./extensions.js",
+    "main": "./extension.js",
     "contributes": {
         "commands": [
             {

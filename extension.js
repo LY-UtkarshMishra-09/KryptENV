@@ -1,3 +1,4 @@
+console.log("KryptENV Active");
 const vscode = require('vscode');
 const { scanDocument } = require('./src/scanner');
 const { checkGitignore } = require('./src/gitignoreCheck');

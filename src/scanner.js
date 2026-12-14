@@ -1,7 +1,7 @@
 const vscode = require('vscode');
 const PATTERNS = require('./patterns');
 const IGNORED = ['.env', 'node_modules', '.git', 'package-lock.json'];
-function scanDoc(doc)
+function scanDocument(doc)
 {
     if(IGNORED.some(item => doc.fileName.includes(item)))
         return[];
@@ -28,4 +28,4 @@ function scanDoc(doc)
     }
     return diagnostics;
 }
-module.exports = {scanDoc};
+module.exports = {scanDocument};

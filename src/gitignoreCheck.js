@@ -16,7 +16,7 @@ function checkGitignore() {
   if (content.split('\n').some(line => line.trim() === '.env')) return;
 
   vscode.window
-    .showWarningMessage('KryptEnv: .env is not in .gitignore!', 'Add to .gitignore')
+    .showWarningMessage('KryptENV: .env is not in .gitignore!', 'Add to .gitignore')
     .then(choice => {
       if (choice === 'Add to .gitignore') {
         fs.appendFileSync(gitignorePath, '\n.env\n');

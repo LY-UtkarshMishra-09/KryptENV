@@ -3,17 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const { checkGitignore } = require('./gitignoreCheck');
 
-class KryptEnvQuickFix {
+class KryptENVQuickFix {
   provideCodeActions(doc, range, context) {
     return context.diagnostics
-      .filter(d => d.source === 'KryptEnv')
+      .filter(d => d.source === 'KryptENV')
       .map(d => {
         const action = new vscode.CodeAction(
           `Move secret to .env (${d.code})`,
           vscode.CodeActionKind.QuickFix
         );
         action.command = {
-          command: 'kryptenv.moveToEnv',
+          command: 'KryptENV.moveToEnv',
           title: 'Move to .env',
           arguments: [doc, d.range, d.code]
         };
@@ -52,4 +52,4 @@ async function moveToEnv(doc, range, envKey) {
   checkGitignore();
 }
 
-module.exports = { KryptEnvQuickFix, moveToEnv };
+module.exports = { KryptENVQuickFix, moveToEnv };

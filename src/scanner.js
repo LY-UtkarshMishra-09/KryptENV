@@ -18,7 +18,7 @@ function scanDocument(doc)
             );
             const diag = new vscode.Diagnostic(
                 range,
-                'Hardcoded ${rule.name} detected.',
+                `Hardcoded ${rule.name} detected.`,
                 vscode.DiagnosticSeverity.Error
             );
             diag.source = "KryptENV";

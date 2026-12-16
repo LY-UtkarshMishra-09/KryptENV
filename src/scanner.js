@@ -12,6 +12,8 @@ function scanDocument(doc)
         let match;
         while ((match = rule.regex.exec(text)) !== null)
         {
+            if(doc.lineAt(doc.positionAt(match.index).line).text.toLowerCase().includes('kryptenv-ignore'))
+                continue;
             const range = new vscode.Range(
                 doc.positionAt(match.index),
                 doc.positionAt(match.index + match[0].length)

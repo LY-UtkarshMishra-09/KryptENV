@@ -2,7 +2,7 @@
     "name": "kryptenv",
     "displayName": "KryptENV",
     "description": "Inline secret scanner and .env guard for VS Code.",
-    "version": "0.1.0",
+    "version": "1.4.0",
     "publisher": "LY-UtkarshMishra-09",
     "engines":{
         "vscode": "^1.85.0"

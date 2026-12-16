@@ -2,7 +2,7 @@ console.log("KryptENV Active");
 const vscode = require('vscode');
 const { scanDocument } = require('./src/scanner');
 const { checkGitignore } = require('./src/gitignoreCheck');
-const { KryptEnvQuickFix, moveToEnv } = require('./src/quickFix');
+const { KryptENVQuickFix, moveToEnv } = require('./src/quickFix');
 
 function activate(context) {
   const diagnostics = vscode.languages.createDiagnosticCollection('KryptENV');
@@ -15,7 +15,9 @@ function activate(context) {
     diagnostics,
     vscode.workspace.onDidSaveTextDocument(runScan),
     vscode.workspace.onDidOpenTextDocument(runScan),
-    vscode.languages.registerCodeActionsProvider('*', new KryptEnvQuickFix()),
+    vscode.languages.registerCodeActionsProvider('*', new KryptENVQuickFix(), {
+      ovidedCodeActionKinds: [vscode.CodeActionKind.QuickFix]
+    }),
     vscode.commands.registerCommand('KryptENV.moveToEnv', moveToEnv)
   );
 }

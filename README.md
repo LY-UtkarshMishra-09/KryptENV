@@ -1,4 +1,4 @@
-# KryptEnv
+# KryptENV
 
 Local-first VS Code extension for real-time secret scanning, `.gitignore` verification, and 1-click `.env` remediation.
 

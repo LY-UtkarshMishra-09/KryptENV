@@ -20,6 +20,10 @@
             {
                 "command": "kryptenv.scanFile",
                 "title": "KryptENV: Scan Current File"
+            },
+            {
+                "command": "kryptENV.scanWorkspace",
+                "title": "KryptENV: Scan Workspace"
             }
         ]
     },

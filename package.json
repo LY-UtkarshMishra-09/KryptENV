@@ -2,7 +2,7 @@
     "name": "kryptenv",
     "displayName": "KryptENV",
     "description": "Inline secret scanner and .env guard for VS Code.",
-    "version": "1.4.0",
+    "version": "2.0.0",
     "publisher": "LY-UtkarshMishra-09",
     "engines":{
         "vscode": "^1.85.0"
@@ -22,7 +22,7 @@
                 "title": "KryptENV: Scan Current File"
             },
             {
-                "command": "kryptENV.scanWorkspace",
+                "command": "kryptenv.scanWorkspace",
                 "title": "KryptENV: Scan Workspace"
             }
         ]
@@ -30,5 +30,6 @@
     "repository": {
         "type": "git",
         "url": "https://github.com/LY-UtkarshMishra-09/KryptENV.git"
-    }
+    },
+    "icon": "icon.png"
 }

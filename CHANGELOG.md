@@ -1,0 +1,71 @@
+# Changelog
+
+All notable changes to **KryptENV** are documented in this file.
+
+## [2.0.0] - 2026-12-16
+
+### Added
+- **VS Code Marketplace Release:** Initial public release on the Visual Studio Marketplace (`LY-UtkarshMishra-09.kryptenv`).
+- **Extension Icon:** Added geometric brand icon (`icon.png`) for Marketplace and Extensions view listings.
+
+### Fixed
+- **Command Palette Registration:** Fixed command ID casing (`kryptenv.scanWorkspace`) in `package.json` so workspace scanning triggers properly from the Command Palette.
+
+### Changed
+- Updated `README.md` and `CHANGELOG.md` with full secret pattern tables and Marketplace installation instructions.
+
+## [1.5.0] - 2026-12-16
+
+### Added
+- **Shannon Entropy Scanner:** Flags high-entropy strings (`>= 3.8`) assigned to secret-like variable names (`api_key`, `secret`, `token`, `auth`, `password`, `credential`, `private_key`) as warnings while skipping common placeholders (`http://`, `your_`, `example`, `placeholder`, `changeme`, `dummy`, `test`).
+- **Span Deduplication:** Tracks matched character ranges per document so multi-pattern rules do not generate duplicate diagnostics.
+
+## [1.4.2] - 2026-12-16
+
+### Added
+- **Expanded Secret Pattern Library:** Added detection for Anthropic (`sk-ant-api03-`), Stripe (`sk_live_`/`sk_test_`), OpenAI (`sk-`/`sk-proj-`), Groq (`gsk_`), Google/Gemini (`AIza`), GitHub fine-grained tokens (`github_pat_`), Slack (`xox[baprs]-`), JWT/Supabase tokens (`eyJ...`), MySQL/Redis database URIs, and PEM/OpenSSH private keys.
+
+## [1.4.1] - 2026-12-16
+
+### Added
+- **Workspace-Wide Scan (`KryptENV: Scan Workspace`):** Scans all non-ignored workspace files with a cancellable progress notification while skipping binary assets, `.git`, `node_modules`, `dist`, and `build`.
+- **Live Status Bar Counter:** Displays real-time secret counts (`KryptENV: Clean` or red alert counter) in the bottom-right status bar and triggers a workspace scan on click.
+- **Active File Scan Command (`KryptENV: Scan Current File`):** Wired Command Palette handler to rescan the active editor on demand.
+
+### Fixed
+- Fixed `providedCodeActionKinds` option key when registering `KryptENVQuickFix`.
+
+## [1.4.0] - 2026-12-16
+
+### Added
+- **Custom `.env` Variable Prompt:** Prompts for and validates environment variable names before extracting secrets via Quick Fix.
+- **Duplicate Key Protection:** Prevents overwriting existing `.env` keys by auto-incrementing suggested names (e.g., `OPENAI_API_2`).
+- **`.env.example` Auto-Sync:** Appends blank key definitions (`KEY_NAME=`) to `.env.example` whenever a new variable is added to `.env`.
+- **Inline Suppression:** Supports `// kryptenv-ignore` (or `# kryptenv-ignore`) comments to skip intentional dummy credentials.
+
+## [1.3.0 - 1.3.2] - 2026-12-16
+
+### Added
+- Added `.gitignore` and `.vscodeignore` rules to exclude `.vsix` packages, `.env` files, and local metadata from builds.
+- Added GitHub repository metadata to `package.json`.
+
+### Changed
+- Standardized `KryptENV` branding and casing across diagnostics and documentation.
+
+## [1.1.0] - 2026-12-15
+
+### Fixed
+- Unified `KryptENV` diagnostic source and `KryptENV.moveToEnv` command namespace across scanner, Quick Fix, and activation lifecycle.
+- Fixed template literal interpolation in diagnostic error messages.
+
+## [1.0.0] - 2026-12-14
+
+### Fixed
+- Fixed `main` entry point path in `package.json` (`./extension.js`) and exported `scanDocument` cleanly.
+
+## [0.1.0 - 0.2.1] - 2026-12-14
+
+### Added
+- Initial release with real-time scanning on file open and save.
+- One-click Quick Fix refactoring (`process.env.<KEY>` for JS/TS and `os.getenv("<KEY>")` for Python).
+- Automatic `.gitignore` check with a one-click prompt to append `.env`.

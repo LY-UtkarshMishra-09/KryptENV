@@ -1,35 +1,82 @@
 {
-    "name": "kryptenv",
-    "displayName": "KryptENV",
-    "description": "Inline secret scanner and .env guard for VS Code.",
-    "version": "2.0.0",
-    "publisher": "LY-UtkarshMishra-09",
-    "engines":{
-        "vscode": "^1.85.0"
+  "name": "kryptenv",
+  "displayName": "KryptENV",
+  "description": "Local-first inline secret scanner, .gitignore guard, pre-commit hook, and one-click .env remediation for VS Code.",
+  "version": "2.1.0",
+  "publisher": "LY-UtkarshMishra-09",
+  "icon": "icon.png",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LY-UtkarshMishra-09/KryptENV"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Linters", "Other"],
+  "keywords": [
+    "secrets",
+    "dotenv",
+    "env",
+    "security",
+    "api-key",
+    "scanner",
+    "gitignore",
+    "entropy",
+    "pre-commit"
+  ],
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Custom regex patterns and pre-commit hook installation are disabled in untrusted workspaces.",
+      "restrictedConfigurations": ["kryptenv.customPatterns"]
     },
-    "categories": [
-        "Linters",
-        "Other"
+    "virtualWorkspaces": false
+  },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "scripts": {
+    "test": "node test/scanner.test.js"
+  },
+  "contributes": {
+    "commands": [
+      { "command": "kryptenv.scanFile", "title": "KryptENV: Scan Current File" },
+      { "command": "kryptenv.scanWorkspace", "title": "KryptENV: Scan Workspace" },
+      { "command": "kryptenv.installHook", "title": "KryptENV: Install Pre-Commit Hook" },
+      { "command": "kryptenv.ignoreLine", "title": "KryptENV: Ignore This Line" }
     ],
-    "activationEvents": [
-        "onStartupFinished"
-    ],
-    "main": "./extension.js",
-    "contributes": {
-        "commands": [
-            {
-                "command": "kryptenv.scanFile",
-                "title": "KryptENV: Scan Current File"
-            },
-            {
-                "command": "kryptenv.scanWorkspace",
-                "title": "KryptENV: Scan Workspace"
-            }
-        ]
-    },
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/LY-UtkarshMishra-09/KryptENV.git"
-    },
-    "icon": "icon.png"
+    "configuration": {
+      "title": "KryptENV",
+      "properties": {
+        "kryptenv.entropyThreshold": {
+          "type": "number",
+          "default": 3.8,
+          "minimum": 1,
+          "maximum": 8,
+          "description": "Minimum Shannon entropy required to flag generic secret-like assignments."
+        },
+        "kryptenv.ignorePaths": {
+          "type": "array",
+          "default": ["node_modules", ".git", "dist", "build"],
+          "items": { "type": "string" },
+          "description": "Folders, filenames, or glob patterns to skip during workspace scans."
+        },
+        "kryptenv.customPatterns": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string" },
+          "description": "Additional JavaScript regex source strings to detect as secrets (disabled in untrusted workspaces)."
+        },
+        "kryptenv.scanOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically rescan files and verify .gitignore when saving."
+        }
+      }
+    }
+  }
 }

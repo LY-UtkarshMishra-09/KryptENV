@@ -1,28 +1,45 @@
-const vscode = require('vscode');
-const fs = require('fs');
-const path = require('path');
+"use strict";
 
-function checkGitignore() {
-  const folder = vscode.workspace.workspaceFolders?.[0];
-  if (!folder) return;
+const fs = require("fs");
+const path = require("path");
+const vscode = require("vscode");
 
-  const root = folder.uri.fsPath;
-  const envPath = path.join(root, '.env');
-  const gitignorePath = path.join(root, '.gitignore');
+const warnedRoots = new Set();
 
-  if (!fs.existsSync(envPath)) return;
+async function checkGitignore(targetFolder) {
+  const folders = targetFolder
+    ? [targetFolder]
+    : vscode.workspace.workspaceFolders || [];
 
-  const content = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf8') : '';
-  if (content.split('\n').some(line => line.trim() === '.env')) return;
+  for (const folder of folders) {
+    const root = folder.uri.fsPath;
+    const envPath = path.join(root, ".env");
+    const gitignorePath = path.join(root, ".gitignore");
+    if (!fs.existsSync(envPath)) continue;
 
-  vscode.window
-    .showWarningMessage('KryptENV: .env is not in .gitignore!', 'Add to .gitignore')
-    .then(choice => {
-      if (choice === 'Add to .gitignore') {
-        fs.appendFileSync(gitignorePath, '\n.env\n');
-        vscode.window.showInformationMessage('Added .env to .gitignore.');
+    let content = "";
+    if (fs.existsSync(gitignorePath)) {
+      content = fs.readFileSync(gitignorePath, "utf8");
+      if (/^\s*(?:\/?\*?\.env|\.env\*)\s*$/m.test(content)) {
+        warnedRoots.delete(root);
+        continue;
       }
-    });
+    }
+
+    if (warnedRoots.has(root)) continue;
+    warnedRoots.add(root);
+
+    const choice = await vscode.window.showWarningMessage(
+      `KryptENV: .env is not in .gitignore (${folder.name})!`,
+      "Add to .gitignore"
+    );
+    if (choice === "Add to .gitignore") {
+      const prefix = content.length > 0 && !content.endsWith("\n") ? "\n" : "";
+      fs.writeFileSync(gitignorePath, `${content}${prefix}.env\n`, "utf8");
+      warnedRoots.delete(root);
+      vscode.window.showInformationMessage("KryptENV: Added .env to .gitignore.");
+    }
+  }
 }
 
 module.exports = { checkGitignore };

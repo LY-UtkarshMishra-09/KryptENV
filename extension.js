@@ -1,88 +1,284 @@
-console.log("KryptENV Active");
-const vscode = require('vscode');
-const { scanDocument } = require('./src/scanner');
-const { checkGitignore } = require('./src/gitignoreCheck');
-const { KryptENVQuickFix, moveToEnv } = require('./src/quickFix');
+"use strict";
 
-const SKIP_EXT = /\.(png|jpe?g|gif|ico|svg|pdf|zip|vsix|exe|dll|woff2?|ttf|mp4|mp3)$/i;
+const fs = require("fs");
+const path = require("path");
+const vscode = require("vscode");
+const { scanText } = require("./src/scanner");
+const { checkGitignore } = require("./src/gitignoreCheck");
+const { installPreCommitHook } = require("./src/hook");
+const {
+  DIAGNOSTIC_SOURCE,
+  KryptENVQuickFix,
+  moveToEnv,
+  ignoreLine,
+} = require("./src/quickFix");
 
-function activate(context) {
-  const diagnostics = vscode.languages.createDiagnosticCollection('KryptENV');
+const MAX_SCAN_BYTES = 1024 * 1024;
+const DEBOUNCE_MS = 300;
+const DEFAULT_IGNORE_PATHS = ["node_modules", ".git", "dist", "build"];
 
-  const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  statusBar.command = 'kryptenv.scanWorkspace';
-  statusBar.tooltip = 'Click to scan entire workspace with KryptENV';
+let diagnosticCollection;
+let statusBarItem;
+let lastInvalidPatternsKey = "";
+const debounceTimers = new Map();
 
-  function updateStatusBar() {
-    let total = 0;
-    diagnostics.forEach((_, diags) => { total += diags.length; });
-    if (total > 0) {
-      statusBar.text = `$(warning) KryptENV: ${total} secret${total > 1 ? 's' : ''}`;
-      statusBar.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
-    } else {
-      statusBar.text = '$(shield) KryptENV: Clean';
-      statusBar.backgroundColor = undefined;
-    }
-    statusBar.show();
-  }
+function getConfig() {
+  return vscode.workspace.getConfiguration("kryptenv");
+}
 
-  const runScan = doc => {
-    diagnostics.set(doc.uri, scanDocument(doc));
-    updateStatusBar();
+function getScannerOptions() {
+  const config = getConfig();
+  return {
+    entropyThreshold: config.get("entropyThreshold", 3.8),
+    customPatterns: vscode.workspace.isTrusted
+      ? config.get("customPatterns", [])
+      : [],
   };
+}
 
-  vscode.workspace.textDocuments.forEach(runScan);
-  updateStatusBar();
-  checkGitignore();
+function getHookConfig() {
+  return {
+    ...getScannerOptions(),
+    ignorePaths: getConfig().get("ignorePaths", DEFAULT_IGNORE_PATHS),
+  };
+}
 
-  const scanFileCmd = vscode.commands.registerCommand('kryptenv.scanFile', () => {
-    const editor = vscode.window.activeTextEditor;
-    if (editor) runScan(editor.document);
+function isEnvFile(filePath) {
+  const base = path.basename(filePath);
+  return base === ".env" || base.startsWith(".env.");
+}
+
+function buildExcludeGlob(ignorePaths) {
+  const list =
+    Array.isArray(ignorePaths) && ignorePaths.length > 0
+      ? ignorePaths
+      : DEFAULT_IGNORE_PATHS;
+  const parts = [];
+  for (const raw of list) {
+    const clean = String(raw).trim().replace(/^\/+|\/+$/g, "");
+    if (!clean) continue;
+    if (clean.includes("*") || clean.includes("?")) parts.push(clean);
+    else parts.push(`**/${clean}`, `**/${clean}/**`);
+  }
+  if (parts.length === 0) return undefined;
+  return parts.length === 1 ? parts[0] : `{${parts.join(",")}}`;
+}
+
+function updateStatusBar() {
+  let total = 0;
+  diagnosticCollection.forEach((_, list) => {
+    total += list.length;
   });
 
-  const scanWorkspaceCmd = vscode.commands.registerCommand('kryptenv.scanWorkspace', async () => {
-    await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: 'KryptENV: Scanning workspace...', cancellable: true },
-      async (_, token) => {
-        const files = await vscode.workspace.findFiles('**/*', '**/{node_modules,.git,dist,build}/**');
-        diagnostics.clear();
-        let found = 0;
-
-        for (const uri of files) {
-          if (token.isCancellationRequested) break;
-          if (SKIP_EXT.test(uri.fsPath)) continue;
-          try {
-            const doc = await vscode.workspace.openTextDocument(uri);
-            const results = scanDocument(doc);
-            if (results.length) {
-              diagnostics.set(uri, results);
-              found += results.length;
-            }
-          } catch {}
-        }
-
-        updateStatusBar();
-        vscode.window.showInformationMessage(
-          found ? `KryptENV: Found ${found} secret(s) across workspace.` : 'KryptENV: Workspace is clean.'
-        );
-      }
+  if (total === 0) {
+    statusBarItem.text = "$(shield) KryptENV: Clean";
+    statusBarItem.backgroundColor = undefined;
+    statusBarItem.tooltip = "No secrets detected. Click to scan workspace.";
+  } else {
+    statusBarItem.text = `$(warning) KryptENV: ${total === 1 ? "1 secret" : `${total} secrets`}`;
+    statusBarItem.backgroundColor = new vscode.ThemeColor(
+      "statusBarItem.errorBackground"
     );
-  });
+    statusBarItem.tooltip = "Click to rescan workspace.";
+  }
+  statusBarItem.show();
+}
 
-  context.subscriptions.push(
-    diagnostics,
-    statusBar,
-    vscode.workspace.onDidSaveTextDocument(runScan),
-    vscode.workspace.onDidOpenTextDocument(runScan),
-    vscode.languages.registerCodeActionsProvider('*', new KryptENVQuickFix(), {
-      providedCodeActionKinds: [vscode.CodeActionKind.QuickFix]
-    }),
-    vscode.commands.registerCommand('KryptENV.moveToEnv', moveToEnv),
-    scanFileCmd,
-    scanWorkspaceCmd
+function findingToDiagnostic(finding) {
+  const range = new vscode.Range(
+    finding.line,
+    finding.column,
+    finding.endLine,
+    finding.endColumn
+  );
+  const severity =
+    finding.severity === "warning"
+      ? vscode.DiagnosticSeverity.Warning
+      : vscode.DiagnosticSeverity.Error;
+  const diagnostic = new vscode.Diagnostic(
+    range,
+    `Potential secret detected (${finding.label}). Suggested key: ${finding.defaultKey}`,
+    severity
+  );
+  diagnostic.source = DIAGNOSTIC_SOURCE;
+  diagnostic.code = finding.defaultKey;
+  return diagnostic;
+}
+
+function warnInvalidPatterns(invalidPatterns) {
+  if (!invalidPatterns || invalidPatterns.length === 0) {
+    lastInvalidPatternsKey = "";
+    return;
+  }
+  const key = invalidPatterns.join("|");
+  if (key === lastInvalidPatternsKey) return;
+  lastInvalidPatternsKey = key;
+  vscode.window.showWarningMessage(
+    `KryptENV: Ignored invalid regex in kryptenv.customPatterns: ${invalidPatterns.join(", ")}`
   );
 }
 
-function deactivate() {}
+function scanDocument(document) {
+  if (!document || document.uri.scheme !== "file") return;
+  if (isEnvFile(document.uri.fsPath)) {
+    diagnosticCollection.delete(document.uri);
+    updateStatusBar();
+    return;
+  }
+  const { findings, invalidPatterns } = scanText(
+    document.getText(),
+    getScannerOptions()
+  );
+  warnInvalidPatterns(invalidPatterns);
+  diagnosticCollection.set(document.uri, findings.map(findingToDiagnostic));
+  updateStatusBar();
+}
 
-module.exports = { activate, deactivate };
+function scheduleDocumentScan(document) {
+  if (!document || document.uri.scheme !== "file") return;
+  const key = document.uri.toString();
+  if (debounceTimers.has(key)) clearTimeout(debounceTimers.get(key));
+  debounceTimers.set(
+    key,
+    setTimeout(() => {
+      debounceTimers.delete(key);
+      scanDocument(document);
+    }, DEBOUNCE_MS)
+  );
+}
+
+async function scanWorkspace() {
+  const excludeGlob = buildExcludeGlob(
+    getConfig().get("ignorePaths", DEFAULT_IGNORE_PATHS)
+  );
+  const options = getScannerOptions();
+
+  await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: "KryptENV: Scanning workspace...",
+      cancellable: true,
+    },
+    async (progress, token) => {
+      const files = await vscode.workspace.findFiles(
+        "**/*",
+        excludeGlob,
+        undefined,
+        token
+      );
+      if (token.isCancellationRequested) return;
+
+      diagnosticCollection.clear();
+      const total = files.length || 1;
+      for (let i = 0; i < files.length; i++) {
+        if (token.isCancellationRequested) break;
+        const uri = files[i];
+        progress.report({ increment: 100 / total, message: `${i + 1}/${files.length}` });
+        if (isEnvFile(uri.fsPath)) continue;
+
+        let stat;
+        try {
+          stat = fs.statSync(uri.fsPath);
+        } catch {
+          continue;
+        }
+        if (!stat.isFile() || stat.size > MAX_SCAN_BYTES) continue;
+
+        let buf;
+        try {
+          buf = fs.readFileSync(uri.fsPath);
+        } catch {
+          continue;
+        }
+        if (buf.subarray(0, 512).includes(0)) continue;
+
+        const { findings, invalidPatterns } = scanText(buf.toString("utf8"), options);
+        warnInvalidPatterns(invalidPatterns);
+        if (findings.length > 0) {
+          diagnosticCollection.set(uri, findings.map(findingToDiagnostic));
+        }
+      }
+      updateStatusBar();
+    }
+  );
+}
+
+function activate(context) {
+  diagnosticCollection = vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
+  statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  statusBarItem.command = "kryptenv.scanWorkspace";
+  updateStatusBar();
+
+  context.subscriptions.push(
+    diagnosticCollection,
+    statusBarItem,
+    {
+      dispose: () => {
+        for (const timer of debounceTimers.values()) clearTimeout(timer);
+        debounceTimers.clear();
+      },
+    },
+    vscode.languages.registerCodeActionsProvider(
+      { scheme: "file" },
+      new KryptENVQuickFix(),
+      { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }
+    ),
+    vscode.commands.registerCommand("kryptenv.scanFile", () => {
+      if (vscode.window.activeTextEditor) {
+        scanDocument(vscode.window.activeTextEditor.document);
+      }
+    }),
+    vscode.commands.registerCommand("kryptenv.scanWorkspace", scanWorkspace),
+    vscode.commands.registerCommand("kryptenv.installHook", () =>
+      installPreCommitHook(context, getHookConfig)
+    ),
+    vscode.commands.registerCommand("kryptenv.moveToEnv", (uri, range, key) =>
+      moveToEnv(uri, range, key, async (doc, folder) => {
+        await checkGitignore(folder);
+        scanDocument(doc);
+      })
+    ),
+    vscode.commands.registerCommand("kryptenv.ignoreLine", (uri, line) =>
+      ignoreLine(uri, line, scanDocument)
+    ),
+    vscode.workspace.onDidOpenTextDocument(scanDocument),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      scheduleDocumentScan(event.document);
+    }),
+    vscode.workspace.onDidSaveTextDocument((document) => {
+      if (getConfig().get("scanOnSave", true)) {
+        scanDocument(document);
+        checkGitignore(vscode.workspace.getWorkspaceFolder(document.uri));
+      }
+    }),
+    vscode.workspace.onDidCloseTextDocument((document) => {
+      const key = document.uri.toString();
+      if (debounceTimers.has(key)) {
+        clearTimeout(debounceTimers.get(key));
+        debounceTimers.delete(key);
+      }
+      diagnosticCollection.delete(document.uri);
+      updateStatusBar();
+    }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("kryptenv")) {
+        lastInvalidPatternsKey = "";
+        vscode.workspace.textDocuments.forEach(scanDocument);
+      }
+    }),
+    vscode.workspace.onDidGrantWorkspaceTrust(() => {
+      lastInvalidPatternsKey = "";
+      vscode.workspace.textDocuments.forEach(scanDocument);
+    })
+  );
+
+  vscode.workspace.textDocuments.forEach(scanDocument);
+  checkGitignore();
+}
+
+function deactivate() {
+  for (const timer of debounceTimers.values()) clearTimeout(timer);
+  debounceTimers.clear();
+}
+
+module.exports = { activate, deactivate, scanDocument };

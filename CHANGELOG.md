@@ -2,6 +2,15 @@
 
 All notable changes to **KryptENV** are documented in this file.
 
+## [2.1.0] - 2026-12-28
+
+### Added
+- Settings: `kryptenv.entropyThreshold`, `kryptenv.ignorePaths`, `kryptenv.customPatterns`, `kryptenv.scanOnSave`.
+- 2026 secret prefixes: OpenRouter, Supabase `sb_secret_`, Hugging Face, Resend, Perplexity, Fireworks AI, LangSmith.
+- Multi-language Quick Fixes (`Go`, `Rust`, `Java`, `Python`, `JS/TS`) and `Ignore this line` (`kryptenv-ignore`).
+- Local pre-commit hook installer (`KryptENV: Install Pre-Commit Hook`) via shared `src/scanner.js`.
+- Unit tests (`npm test`) and Workspace Trust gating for custom regexes and hook install.
+
 ## [2.0.0] - 2026-12-16
 
 ### Added

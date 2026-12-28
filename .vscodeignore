@@ -1,4 +1,10 @@
 .vscode/**
+.github/**
 .git/**
-.gitignore
-**/*.vsix
+test/**
+commits.txt
+*.vsix
+.env
+.env.*
+test-secrets.*
+*.log

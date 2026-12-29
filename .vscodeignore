@@ -8,3 +8,5 @@ commits.txt
 .env.*
 test-secrets.*
 *.log
+.gitingnore
+assets/**

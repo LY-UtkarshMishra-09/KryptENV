@@ -2,6 +2,13 @@
 
 All notable changes to **KryptENV** are documented in this file.
 
+## [Unreleased]
+
+## [2.1.3] - 2026-12-29
+
+### Added
+- GitHub Actions release workflow (`.github/workflows/publish.yml`) to run tests, package the `.vsix`, and publish `v*` tags to the VS Code Marketplace (Trusted Publishing) and Open VSX (`OPEN_VSX_TOKEN`).
+
 ## [2.1.0] - 2026-12-28
 
 ### Added
@@ -78,3 +85,7 @@ All notable changes to **KryptENV** are documented in this file.
 - Initial release with real-time scanning on file open and save.
 - One-click Quick Fix refactoring (`process.env.<KEY>` for JS/TS and `os.getenv("<KEY>")` for Python).
 - Automatic `.gitignore` check with a one-click prompt to append `.env`.
+
+[Unreleased]: https://github.com/LY-UtkarshMishra-09/KryptENV/compare/v2.1.3...HEAD
+[2.1.3]: https://github.com/LY-UtkarshMishra-09/KryptENV/compare/v2.1.0...v2.1.3
+[2.1.0]: https://github.com/LY-UtkarshMishra-09/KryptENV/releases/tag/v2.1.0

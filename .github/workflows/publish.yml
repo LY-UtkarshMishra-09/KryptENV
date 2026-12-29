@@ -1,0 +1,38 @@
+name: Publish KryptENV
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run tests
+        run: npm test
+
+      - name: Package VSIX
+        run: npx @vscode/vsce@latest package --no-dependencies -o kryptenv.vsix
+
+      - name: Publish to VS Marketplace
+        uses: HaaLeo/publish-vscode-extension@v2
+        with:
+          registryUrl: https://marketplace.visualstudio.com
+          extensionFile: kryptenv.vsix
+          trustedPublishing: true
+
+      - name: Publish to Open VSX
+        uses: HaaLeo/publish-vscode-extension@v2
+        with:
+          extensionFile: kryptenv.vsix
+          pat: ${{ secrets.OPEN_VSX_TOKEN }}

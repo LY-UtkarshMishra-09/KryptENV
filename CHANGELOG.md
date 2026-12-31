@@ -2,7 +2,38 @@
 
 All notable changes to **KryptENV** are documented in this file.
 
-## [Unreleased]
+## [2.1.15] - 2026-12-31
+
+### Changed
+- Synced `CHANGELOG.md` through `v2.1.15` and finalized release housekeeping.
+
+## [2.1.14] - 2026-12-31
+
+### Fixed
+- Fixed `package.json` test script (`node test/scanner.test.js`).
+- Moved `contributes.icons` out of `configuration.properties` to top-level `contributes` and pointed `kryptenv-logo` to `./media/kryptenv.woff` (`\e901`).
+
+## [2.1.13] - 2026-12-31
+
+### Fixed
+- Resized root `icon.png` to 256x256 to stay under the 1024 KB Marketplace icon size limit.
+
+## [2.1.12] - 2026-12-31
+
+### Added
+- Added custom monochrome `KryptENV` status bar icon font (`media/kryptenv.woff`).
+- Added `src/statusBar.js` with clean, warning (high-entropy), and error (secret detected) states and workspace-scan tooltips.
+
+### Changed
+- Refactored `extension.js` to use `src/statusBar.js` and skip `.gitignore` checks for files outside an open workspace.
+- Updated `src/gitignoreCheck.js` to recognize nested and wildcard `.env` entries.
+- Migrated `.github/workflows/publish.yml` to OIDC Trusted Publishing for VS Code Marketplace and Open VSX.
+- Moved `icon.png` to the repository root, isolated runtime UI assets in `media/`, and tightened `.vscodeignore` and `.gitignore`.
+
+## [2.1.4]
+
+### Changed
+- Maintenance and publishing updates prior to the custom icon and Trusted Publishing migration.
 
 ## [2.1.3] - 2026-12-29
 

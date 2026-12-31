@@ -84,8 +84,7 @@ const SECRET_PATTERNS = [
   {
     name: "Database URI",
     defaultKey: "DATABASE_URL",
-    source: "\\b(?:mongodb(?:\\+srv)?|postgres(?:ql)?|mysql|redis):\\/\\/[^\\s\"'`]+",
-  },
+    source: "\\b(?:mongodb(?:\\+srv)?|postgres(?:ql)?|mysql|redis):\\/\\/[^\\s\"'`/:@]+:[^\\s\"'`/@]+@[^\\s\"'`]+",  },
   {
     name: "Private Key Block",
     defaultKey: "PRIVATE_KEY",

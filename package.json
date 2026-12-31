@@ -2,7 +2,7 @@
   "name": "kryptenv",
   "displayName": "KryptENV",
   "description": "Local-first inline secret scanner, .gitignore guard, pre-commit hook, and one-click .env remediation for VS Code.",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "publisher": "LY-UtkarshMishra-09",
   "icon": "icon.png",
   "license": "SEE LICENSE IN LICENSE",
@@ -49,6 +49,15 @@
       { "command": "kryptenv.installHook", "title": "KryptENV: Install Pre-Commit Hook" },
       { "command": "kryptenv.ignoreLine", "title": "KryptENV: Ignore This Line" }
     ],
+    "icons": {
+      "kryptenv-logo": {
+        "description": "KryptENV Logo",
+        "default": {
+          "fontPath": "./media/icon.woff",
+          "fontCharacter": "\\e900"
+        }
+      }
+    },
     "configuration": {
       "title": "KryptENV",
       "properties": {

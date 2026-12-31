@@ -20,7 +20,7 @@ async function checkGitignore(targetFolder) {
     let content = "";
     if (fs.existsSync(gitignorePath)) {
       content = fs.readFileSync(gitignorePath, "utf8");
-      if (/^\s*(?:\/?\*?\.env|\.env\*)\s*$/m.test(content)) {
+      if (/^\s*(?:\*\*\/|\/)?\*?\.env(?:\.\*|\*)?(?:\s+#.*)?\s*$/m.test(content)) {
         warnedRoots.delete(root);
         continue;
       }

@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const vscode = require("vscode");
+const { createStatusBar, updateStatusBar } = require("./src/statusBar");
 const { scanText } = require("./src/scanner");
 const { checkGitignore } = require("./src/gitignoreCheck");
 const { installPreCommitHook } = require("./src/hook");
@@ -64,24 +65,19 @@ function buildExcludeGlob(ignorePaths) {
   return parts.length === 1 ? parts[0] : `{${parts.join(",")}}`;
 }
 
-function updateStatusBar() {
-  let total = 0;
-  diagnosticCollection.forEach((_, list) => {
-    total += list.length;
+function refreshStatusBar() {
+  if (!diagnosticCollection || !statusBarItem) return;
+  let errors = 0;
+  let warnings = 0;
+
+  diagnosticCollection.forEach((_uri, list) => {
+    for (const d of list) {
+      if (d.severity === vscode.DiagnosticSeverity.Error) errors++;
+      else if (d.severity === vscode.DiagnosticSeverity.Warning) warnings++;
+    }
   });
 
-  if (total === 0) {
-    statusBarItem.text = "$(shield) KryptENV: Clean";
-    statusBarItem.backgroundColor = undefined;
-    statusBarItem.tooltip = "No secrets detected. Click to scan workspace.";
-  } else {
-    statusBarItem.text = `$(warning) KryptENV: ${total === 1 ? "1 secret" : `${total} secrets`}`;
-    statusBarItem.backgroundColor = new vscode.ThemeColor(
-      "statusBarItem.errorBackground"
-    );
-    statusBarItem.tooltip = "Click to rescan workspace.";
-  }
-  statusBarItem.show();
+  updateStatusBar(statusBarItem, errors, warnings);
 }
 
 function findingToDiagnostic(finding) {
@@ -122,7 +118,7 @@ function scanDocument(document) {
   if (!document || document.uri.scheme !== "file") return;
   if (isEnvFile(document.uri.fsPath)) {
     diagnosticCollection.delete(document.uri);
-    updateStatusBar();
+    refreshStatusBar();
     return;
   }
   const { findings, invalidPatterns } = scanText(
@@ -131,7 +127,7 @@ function scanDocument(document) {
   );
   warnInvalidPatterns(invalidPatterns);
   diagnosticCollection.set(document.uri, findings.map(findingToDiagnostic));
-  updateStatusBar();
+  refreshStatusBar();
 }
 
 function scheduleDocumentScan(document) {
@@ -173,7 +169,10 @@ async function scanWorkspace() {
       for (let i = 0; i < files.length; i++) {
         if (token.isCancellationRequested) break;
         const uri = files[i];
-        progress.report({ increment: 100 / total, message: `${i + 1}/${files.length}` });
+        progress.report({
+          increment: 100 / total,
+          message: `${i + 1}/${files.length}`,
+        });
         if (isEnvFile(uri.fsPath)) continue;
 
         let stat;
@@ -192,22 +191,24 @@ async function scanWorkspace() {
         }
         if (buf.subarray(0, 512).includes(0)) continue;
 
-        const { findings, invalidPatterns } = scanText(buf.toString("utf8"), options);
+        const { findings, invalidPatterns } = scanText(
+          buf.toString("utf8"),
+          options
+        );
         warnInvalidPatterns(invalidPatterns);
         if (findings.length > 0) {
           diagnosticCollection.set(uri, findings.map(findingToDiagnostic));
         }
       }
-      updateStatusBar();
+      refreshStatusBar();
     }
   );
 }
 
 function activate(context) {
-  diagnosticCollection = vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
-  statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  statusBarItem.command = "kryptenv.scanWorkspace";
-  updateStatusBar();
+  diagnosticCollection =
+    vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
+  statusBarItem = createStatusBar("kryptenv.scanWorkspace");
 
   context.subscriptions.push(
     diagnosticCollection,
@@ -248,7 +249,9 @@ function activate(context) {
     vscode.workspace.onDidSaveTextDocument((document) => {
       if (getConfig().get("scanOnSave", true)) {
         scanDocument(document);
-        checkGitignore(vscode.workspace.getWorkspaceFolder(document.uri));
+        const folder = vscode.workspace.getWorkspaceFolder(document.uri);
+        if (folder)
+           checkGitignore(folder);
       }
     }),
     vscode.workspace.onDidCloseTextDocument((document) => {
@@ -258,7 +261,7 @@ function activate(context) {
         debounceTimers.delete(key);
       }
       diagnosticCollection.delete(document.uri);
-      updateStatusBar();
+      refreshStatusBar();
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("kryptenv")) {

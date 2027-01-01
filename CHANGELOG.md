@@ -2,6 +2,13 @@
 
 All notable changes to **KryptENV** are documented in this file.
 
+## [2.2.0] - 2027-01-01
+
+### Added
+- Added Privacy Mode (`src/privacyMode.js`) to mask `.env` values inline (`••••••••`) while keeping keys, comments, and `.env.example` templates readable.
+- Added `KryptENV: Toggle Privacy Mode (.env Masking)` command and an editor title toggle button on `.env*` files.
+- Added `kryptenv.privacyModeOnStartup` configuration setting.
+
 ## [2.1.15] - 2026-12-31
 
 ### Changed

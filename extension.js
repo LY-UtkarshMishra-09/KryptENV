@@ -7,6 +7,7 @@ const { createStatusBar, updateStatusBar } = require("./src/statusBar");
 const { scanText } = require("./src/scanner");
 const { checkGitignore } = require("./src/gitignoreCheck");
 const { installPreCommitHook } = require("./src/hook");
+const { createPrivacyMode } = require("./src/privacyMode");
 const {
   DIAGNOSTIC_SOURCE,
   KryptENVQuickFix,
@@ -206,9 +207,9 @@ async function scanWorkspace() {
 }
 
 function activate(context) {
-  diagnosticCollection =
-    vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
+  diagnosticCollection = vscode.languages.createDiagnosticCollection(DIAGNOSTIC_SOURCE);
   statusBarItem = createStatusBar("kryptenv.scanWorkspace");
+  const privacyMode = createPrivacyMode(context);
 
   context.subscriptions.push(
     diagnosticCollection,
@@ -242,6 +243,9 @@ function activate(context) {
     vscode.commands.registerCommand("kryptenv.ignoreLine", (uri, line) =>
       ignoreLine(uri, line, scanDocument)
     ),
+    vscode.commands.registerCommand("kryptenv.togglePrivacyMode", () => {
+      privacyMode.toggle();
+    }),
     vscode.workspace.onDidOpenTextDocument(scanDocument),
     vscode.workspace.onDidChangeTextDocument((event) => {
       scheduleDocumentScan(event.document);
@@ -250,8 +254,7 @@ function activate(context) {
       if (getConfig().get("scanOnSave", true)) {
         scanDocument(document);
         const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-        if (folder)
-           checkGitignore(folder);
+        if (folder) checkGitignore(folder);
       }
     }),
     vscode.workspace.onDidCloseTextDocument((document) => {

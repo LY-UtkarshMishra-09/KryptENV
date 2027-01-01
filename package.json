@@ -2,7 +2,7 @@
   "name": "kryptenv",
   "displayName": "KryptENV",
   "description": "Local-first inline secret scanner, .gitignore guard, pre-commit hook, and one-click .env remediation for VS Code.",
-  "version": "2.1.15",
+  "version": "2.2.0",
   "publisher": "LY-UtkarshMishra-09",
   "icon": "icon.png",
   "license": "SEE LICENSE IN LICENSE",
@@ -23,7 +23,8 @@
     "scanner",
     "gitignore",
     "entropy",
-    "pre-commit"
+    "pre-commit",
+    "privacy"
   ],
   "galleryBanner": {
     "color": "#1e1e1e",
@@ -40,15 +41,25 @@
   "activationEvents": ["onStartupFinished"],
   "main": "./extension.js",
   "scripts": {
-    "test": "node test/scanner.test.js"
+    "test": "node test/scanner.test.js && node test/privacyMode.test.js"
   },
   "contributes": {
     "commands": [
       { "command": "kryptenv.scanFile", "title": "KryptENV: Scan Current File" },
       { "command": "kryptenv.scanWorkspace", "title": "KryptENV: Scan Workspace" },
       { "command": "kryptenv.installHook", "title": "KryptENV: Install Pre-Commit Hook" },
-      { "command": "kryptenv.ignoreLine", "title": "KryptENV: Ignore This Line" }
+      { "command": "kryptenv.ignoreLine", "title": "KryptENV: Ignore This Line" },
+      { "command": "kryptenv.togglePrivacyMode", "title": "KryptENV: Toggle Privacy Mode (.env Masking)", "icon": "$(eye-closed)" }
     ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "kryptenv.togglePrivacyMode",
+          "when": "resourceFilename =~ /^\\.env/",
+          "group": "navigation"
+        }
+      ]
+    },
     "icons": {
       "kryptenv-logo": {
         "description": "KryptENV Logo",
@@ -61,6 +72,11 @@
     "configuration": {
       "title": "KryptENV",
       "properties": {
+        "kryptenv.privacyModeOnStartup": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically mask .env values when VS Code starts."
+        },
         "kryptenv.entropyThreshold": {
           "type": "number",
           "default": 3.8,

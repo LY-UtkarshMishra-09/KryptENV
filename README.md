@@ -1,6 +1,6 @@
 # KryptENV
 
-Local-first inline secret scanner, `.gitignore` guard, Git pre-commit hook, and one-click `.env` remediation for VS Code.
+Local-first inline secret scanner, `.env` Privacy Mode, `.gitignore` guard, Git pre-commit hook, and one-click `.env` remediation for VS Code.
 
 KryptENV runs entirely offline with zero external dependencies and no network calls.
 
@@ -9,6 +9,7 @@ KryptENV runs entirely offline with zero external dependencies and no network ca
 - **Real-Time Inline Scanning:** Scans open files on load, while typing (debounced), on save, and across the entire workspace. Automatically skips `.env` files, binary files, files larger than 1 MB, and ignored paths.
 - **18 Built-In Secret Patterns:** Detects credentials for Anthropic, OpenRouter, OpenAI, Stripe, Groq, Google/Gemini, Supabase, Hugging Face, Resend, Perplexity, Fireworks AI, LangSmith, AWS, GitHub, Slack, JWTs, Database URIs (MongoDB, PostgreSQL, MySQL, Redis), and PEM private key blocks.
 - **Shannon Entropy Detection:** Flags high-entropy assignments (`api_key`, `secret`, `token`, `auth`, `password`, `credential`, `private_key`) as warnings while filtering out common placeholders.
+- **Privacy Mode (`.env` Masking):** Masks values inside `.env` and `.env.*` files inline (`••••••••`) during screen shares or recordings while keeping variable names, inline comments, and template files (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`) readable. Toggle via the editor title eye button or the Command Palette.
 - **One-Click Quick Fixes:**
   - **Move secret to `.env`:** Appends the secret to `.env`, adds a blank entry to `.env.example`, and replaces the literal inline using language-appropriate syntax (`process.env.KEY` for JS/TS, `os.getenv("KEY")` for Python, `os.Getenv("KEY")` for Go, `std::env::var("KEY").unwrap()` for Rust, `System.getenv("KEY")` for Java).
   - **Ignore this line:** Appends a language-aware `kryptenv-ignore` comment.
@@ -39,11 +40,13 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) to run:
 | `KryptENV: Scan Workspace` | Scan all eligible files in the current workspace |
 | `KryptENV: Install Pre-Commit Hook` | Install or update the standalone `.git/hooks/pre-commit` scanner |
 | `KryptENV: Ignore This Line` | Append a `kryptenv-ignore` directive to the current line |
+| `KryptENV: Toggle Privacy Mode (.env Masking)` | Toggle inline value masking in `.env*` files |
 
 ## Configuration
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
+| `kryptenv.privacyModeOnStartup` | `boolean` | `false` | Automatically mask `.env` values when VS Code starts. |
 | `kryptenv.entropyThreshold` | `number` | `3.8` | Minimum Shannon entropy (`1`–`8`) required to flag generic secret-like assignments. |
 | `kryptenv.ignorePaths` | `string[]` | `["node_modules", ".git", "dist", "build"]` | Folders, filenames, or glob patterns to skip during workspace scans and pre-commit checks. |
 | `kryptenv.customPatterns` | `string[]` | `[]` | Additional JavaScript regex source strings to detect as secrets (disabled in untrusted workspaces). |
@@ -62,7 +65,7 @@ Supported comment styles for the Quick Fix include `// kryptenv-ignore`, `# kryp
 ## Development
 
 ```bash
-# Run scanner test suite
+# Run test suites
 npm test
 
 # Package VSIX locally

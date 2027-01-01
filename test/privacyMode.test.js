@@ -12,7 +12,7 @@ function test(name, fn) {
 
 test("matches standard and suffixed .env files", () => {
   assert.strictEqual(isTargetEnvFile(".env"), true);
-  assert.strictEqual(isTargetEnvFile("/repo/.env.local"), true);
+const base = path.posix.basename(String(filePath).replace(/\\/g, '/')).toLowerCase();
   assert.strictEqual(isTargetEnvFile("C:\\app\\.env.production"), true);
   assert.strictEqual(isTargetEnvFile("staging.env"), true);
 });

@@ -1,113 +1,132 @@
-"use strict";
+const path = require('path');
 
-const { execFileSync } = require("child_process");
-const fs = require("fs");
-const path = require("path");
-const { scanText } = require("./scanner");
-
-const SKIP_BASENAMES = new Set([
-  ".env.example",
-  "package-lock.json",
-  "yarn.lock",
-  "pnpm-lock.yaml",
-]);
-
-const SKIP_EXT_REGEX = /\.(?:lock|png|jpe?g|gif|webp|ico|pdf|zip|vsix|woff2?)$/i;
-
-function loadConfig() {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"));
-  } catch {
-    return {};
-  }
+let vscode;
+try {
+  vscode = require('vscode');
+} catch {
+  vscode = null;
 }
 
-function shouldSkipFile(filePath, ignorePaths) {
-  const normalized = filePath.replace(/\\/g, "/");
-  const base = path.posix.basename(normalized);
-  if (SKIP_BASENAMES.has(base) || SKIP_EXT_REGEX.test(base)) return true;
+const EXCLUDED_SUFFIXES = /\.(example|sample|template|dist)$/i;
+const ENV_LINE_REGEX = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*=\s*(.*)$/;
 
-  if (Array.isArray(ignorePaths)) {
-    const segments = normalized.split("/");
-    for (const entry of ignorePaths) {
-      const clean = String(entry).trim().replace(/^\/+|\/+$/g, "");
-      if (clean && !clean.includes("*") && !clean.includes("?") && segments.includes(clean)) {
-        return true;
+function isTargetEnvFile(filePath) {
+  if (!filePath) return false;
+  const base = path.posix.basename(String(filePath).replace(/\\/g, '/')).toLowerCase();
+  if (EXCLUDED_SUFFIXES.test(base)) return false;
+  return /^\.env(\..+)?$/.test(base) || /\.env$/.test(base);
+}
+
+function findEnvValueRanges(text) {
+  const ranges = [];
+  const lines = text.split(/\r?\n/);
+
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const line = lines[lineIndex];
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+
+    const eqIndex = line.indexOf('=');
+    if (eqIndex === -1) continue;
+
+    const match = ENV_LINE_REGEX.exec(line);
+    if (!match) continue;
+
+    const afterEq = line.slice(eqIndex + 1);
+    const leadingSpaces = afterEq.length - afterEq.trimStart().length;
+    const startCol = eqIndex + 1 + leadingSpaces;
+    let rawValue = line.slice(startCol);
+
+    if (!rawValue.startsWith('"') && !rawValue.startsWith("'")) {
+      const commentIdx = rawValue.indexOf(' #');
+      if (commentIdx !== -1) {
+        rawValue = rawValue.slice(0, commentIdx);
       }
     }
+
+    const trimmedValue = rawValue.trimEnd();
+    if (!trimmedValue) continue;
+
+    ranges.push({
+      line: lineIndex,
+      startCol,
+      endCol: startCol + trimmedValue.length,
+    });
   }
-  return false;
+
+  return ranges;
 }
 
-function getStagedAddedLines(ignorePaths) {
-  const diff = execFileSync(
-    "git",
-    ["diff", "--cached", "-U0", "--diff-filter=ACMR", "--no-color"],
-    { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
-  );
-  if (!diff) return [];
+function createPrivacyMode(context) {
+  const config = vscode.workspace.getConfiguration('kryptenv');
+  let enabled = config.get('privacyModeOnStartup', false);
 
-  const added = [];
-  let currentFile = null;
-  let currentLine = 0;
+  const maskDecoration = vscode.window.createTextEditorDecorationType({
+    textDecoration: 'none; display: none;',
+    before: {
+      contentText: '••••••••',
+      color: new vscode.ThemeColor('editorCodeLens.foreground'),
+    },
+  });
 
-  for (const line of diff.split(/\r?\n/)) {
-    if (line.startsWith("+++ ")) {
-      if (line === "+++ /dev/null") {
-        currentFile = null;
-        continue;
-      }
-      const raw = line.startsWith("+++ b/") ? line.slice(6) : line.slice(4);
-      currentFile = raw.replace(/^"|"$/g, "");
-      continue;
+  function applyToEditor(editor) {
+    if (!editor) return;
+    if (!enabled || !isTargetEnvFile(editor.document.fileName)) {
+      editor.setDecorations(maskDecoration, []);
+      return;
     }
-    if (!currentFile || shouldSkipFile(currentFile, ignorePaths)) continue;
-    if (line.startsWith("@@ ")) {
-      const match = /\+(\d+)/.exec(line);
-      if (match) currentLine = parseInt(match[1], 10);
-      continue;
-    }
-    if (line.startsWith("+")) {
-      added.push({ file: currentFile, line: currentLine, text: line.slice(1) });
-      currentLine++;
-    }
-  }
-  return added;
-}
 
-function main() {
-  const config = loadConfig();
-  let addedLines;
-  try {
-    addedLines = getStagedAddedLines(config.ignorePaths);
-  } catch (err) {
-    console.error("KryptENV pre-commit: failed to read staged diff:", err.message);
-    process.exit(1);
-  }
-
-  const hits = [];
-  for (const entry of addedLines) {
-    const { findings } = scanText(entry.text, config);
-    for (const f of findings) {
-      hits.push({
-        file: entry.file,
-        line: entry.line,
-        label: f.label,
-        defaultKey: f.defaultKey,
-      });
-    }
-  }
-
-  if (hits.length > 0) {
-    console.error("\nKryptENV blocked this commit — potential secrets detected:\n");
-    for (const hit of hits) {
-      console.error(`  ${hit.file}:${hit.line}  [${hit.defaultKey}] ${hit.label}`);
-    }
-    console.error(
-      "\nMove secrets to .env, or append // kryptenv-ignore (# kryptenv-ignore) on intentional test lines.\n"
+    const hits = findEnvValueRanges(editor.document.getText());
+    const ranges = hits.map(
+      ({ line, startCol, endCol }) =>
+        new vscode.Range(line, startCol, line, endCol)
     );
-    process.exit(1);
+    editor.setDecorations(maskDecoration, ranges);
   }
+
+  function updateAll() {
+    vscode.window.visibleTextEditors.forEach(applyToEditor);
+  }
+
+  function setContextKey() {
+    vscode.commands.executeCommand('setContext', 'kryptenv.privacyMode', enabled);
+  }
+
+  function toggle() {
+    enabled = !enabled;
+    setContextKey();
+    updateAll();
+    vscode.window.setStatusBarMessage(
+      `KryptENV: Privacy Mode ${enabled ? 'ON (.env masked)' : 'OFF'}`,
+      3000
+    );
+  }
+
+  setContextKey();
+  updateAll();
+
+  const disposables = [
+    maskDecoration,
+    vscode.window.onDidChangeActiveTextEditor(applyToEditor),
+    vscode.window.onDidChangeVisibleTextEditors(updateAll),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      vscode.window.visibleTextEditors
+        .filter((ed) => ed.document === event.document)
+        .forEach(applyToEditor);
+    }),
+  ];
+
+  context.subscriptions.push(...disposables);
+
+  return {
+    toggle,
+    isEnabled: () => enabled,
+    updateAll,
+  };
 }
 
-main();
+module.exports = {
+  isTargetEnvFile,
+  findEnvValueRanges,
+  createPrivacyMode,
+};

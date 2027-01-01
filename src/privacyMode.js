@@ -12,7 +12,7 @@ const ENV_LINE_REGEX = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*=\s*(.*)$/;
 
 function isTargetEnvFile(filePath) {
   if (!filePath) return false;
-  const base = path.basename(filePath).toLowerCase();
+  const base = path.posix.basename(String(filePath).replace(/\\/g, "/")).toLowerCase();
   if (EXCLUDED_SUFFIXES.test(base)) return false;
   return /^\.env(\..+)?$/.test(base) || /\.env$/.test(base);
 }

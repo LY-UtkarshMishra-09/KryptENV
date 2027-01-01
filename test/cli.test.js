@@ -14,7 +14,7 @@ try {
   assert.strictEqual(run([tmpDir]), 0);
 
   const leaky = path.join(tmpDir, "leak.js");
-  fs.writeFileSync(leaky, 'const k = "AKIAIOSFO" + "DNN7EXAMPLE";\n');
+  fs.writeFileSync(leaky, 'const k = "' + 'AKIAQ7X9M2' + 'P4L8R6V3W5";\n');
   assert.strictEqual(run([tmpDir]), 1);
 
   assert.strictEqual(run([tmpDir, "--ignore", "leak.js"]), 0);

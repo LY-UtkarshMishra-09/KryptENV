@@ -6,3 +6,4 @@ test/**
 commits.txt
 **/*.map
 **/*.vsix
+bin/**

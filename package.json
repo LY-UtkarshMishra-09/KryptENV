@@ -2,7 +2,7 @@
   "name": "kryptenv",
   "displayName": "KryptENV",
   "description": "Local-first inline secret scanner, .gitignore guard, pre-commit hook, and one-click .env remediation for VS Code.",
-  "version": "2.2.5",
+  "version": "2.3.0",
   "publisher": "LY-UtkarshMishra-09",
   "icon": "icon.png",
   "license": "SEE LICENSE IN LICENSE",
@@ -40,8 +40,11 @@
   },
   "activationEvents": ["onStartupFinished"],
   "main": "./extension.js",
+  "bin": {
+    "kryptenv": "./bin/kryptenv.js"
+  },
   "scripts": {
-    "test": "node test/scanner.test.js && node test/privacyMode.test.js"
+    "test": "node test/scanner.test.js && node test/privacyMode.test.js && node test/cli.test.js"
   },
   "contributes": {
     "commands": [

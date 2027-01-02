@@ -2,6 +2,11 @@
 
 All notable changes to **KryptENV** are documented here.
 
+## [2.4.6] - 2027-01-02
+
+### Fixed
+- Replaced `package.json` `"files"` with `.npmignore` to resolve the `@vscode/vsce` packaging conflict with `.vscodeignore` while keeping the npm CLI package clean.
+
 ## [2.4.4] - 2027-01-02
 
 ### Added

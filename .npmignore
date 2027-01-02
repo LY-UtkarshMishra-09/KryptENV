@@ -1,0 +1,13 @@
+.github/
+.vscode/
+.vscode-test/
+.vscodeignore
+.gitignore
+extension.js
+media/
+test/
+*.vsix
+*.log
+*.mp4
+.env
+.env.*

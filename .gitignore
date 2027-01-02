@@ -1,7 +1,28 @@
+# Dependencies
 node_modules/
+
+# Build & Packaging
 *.vsix
+dist/
+out/
+build/
+coverage/
+
+# Environment & Secrets
 .env
+.env.*
+!.env.example
+
+# VS Code & Test Artifacts
+.vscode-test/
+
+# Logs & OS Files
+*.log
+npm-debug.log*
 .DS_Store
 Thumbs.db
 commits.txt
-.vscode-test/
+demo
+
+# Raw Screen Recordings
+*.mp4

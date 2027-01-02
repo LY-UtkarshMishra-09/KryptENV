@@ -1,13 +1,41 @@
 # Changelog
 
-All notable changes to **KryptENV** are documented in this file.
+All notable changes to **KryptENV** are documented here.
 
-## [2.2.0] - 2027-01-01
+## [2.4.2] - 2027-01-02
 
 ### Added
-- Added Privacy Mode (`src/privacyMode.js`) to mask `.env` values inline (`••••••••`) while keeping keys, comments, and `.env.example` templates readable.
-- Added `KryptENV: Toggle Privacy Mode (.env Masking)` command and an editor title toggle button on `.env*` files.
-- Added `kryptenv.privacyModeOnStartup` configuration setting.
+- **AI Ignore Guard:** Detects and patches missing `.env` / `.env.*` protections for Cursor (`.cursorignore`), Gemini CLI (`.geminiignore`), Gemini Code Assist (`.aiexclude`), Cline (`.clineignore`), Windsurf / Codeium (`.codeiumignore`), `.aiignore`, and Claude Code (`.claude/settings.json` `permissions.deny`).
+- `KryptENV: Protect .env from AI Tools` command (`kryptenv.protectAiIgnores`) to harden any AI tool config on demand.
+- `kryptenv.aiIgnoreGuard` setting to toggle automatic AI config warnings.
+- Unit test suite for ignore guards (`test/gitignoreCheck.test.js`).
+- Demo GIF embedded in `README.md`.
+
+### Fixed
+- `.gitignore` coverage check no longer treats `.env.*` alone as covering `.env`.
+- Example env templates (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults`) no longer trigger false ignore warnings.
+- Malformed `.claude/settings.json` files are safely skipped instead of overwritten.
+
+## [2.3.0] - 2027-01-02
+
+### Added
+- **CLI Mode (`bin/kryptenv.js`):** Standalone secret scanner runnable via `npx kryptenv` with `--ignore`, JSON output, and CI-ready exit codes (`0`, `1`, `2`).
+- CLI test suite (`test/cli.test.js`).
+
+## [2.2.0]
+
+### Added
+- **Privacy Mode (`kryptenv.togglePrivacyMode`):** Live masking of `.env` secret values inside the editor with dedicated tests (`test/privacyMode.test.js`).
+- VS Code Workspace Trust gating and invalid-regex warnings for `kryptenv.customPatterns`.
+
+## [2.0.0]
+
+### Added
+- Real-time debounced secret scanning with pattern matching and Shannon entropy detection.
+- Workspace scanner with progress reporting, cancellation, binary skipping, and 1 MB file limit.
+- One-click Quick Fixes (`Move to .env` and `Ignore line`).
+- Pre-commit Git hook installer (`kryptenv.installHook`) and `.gitignore` protection.
+- Status bar issue counter.
 
 ## [2.1.15] - 2026-12-31
 

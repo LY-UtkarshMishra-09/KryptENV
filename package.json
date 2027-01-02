@@ -2,7 +2,7 @@
   "name": "kryptenv",
   "displayName": "KryptENV",
   "description": "Local-first inline secret scanner, .gitignore guard, pre-commit hook, and one-click .env remediation for VS Code.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "publisher": "LY-UtkarshMishra-09",
   "icon": "icon.png",
   "license": "SEE LICENSE IN LICENSE",
@@ -44,7 +44,7 @@
     "kryptenv": "./bin/kryptenv.js"
   },
   "scripts": {
-    "test": "node test/scanner.test.js && node test/privacyMode.test.js && node test/cli.test.js"
+    "test": "node test/scanner.test.js && node test/privacyMode.test.js && node test/cli.test.js && node test/gitignoreCheck.test.js"
   },
   "contributes": {
     "commands": [
@@ -52,7 +52,8 @@
       { "command": "kryptenv.scanWorkspace", "title": "KryptENV: Scan Workspace" },
       { "command": "kryptenv.installHook", "title": "KryptENV: Install Pre-Commit Hook" },
       { "command": "kryptenv.ignoreLine", "title": "KryptENV: Ignore This Line" },
-      { "command": "kryptenv.togglePrivacyMode", "title": "KryptENV: Toggle Privacy Mode (.env Masking)", "icon": "$(eye-closed)" }
+      { "command": "kryptenv.togglePrivacyMode", "title": "KryptENV: Toggle Privacy Mode (.env Masking)", "icon": "$(eye-closed)" },
+      { "command": "kryptenv.protectAiIgnores", "title": "KryptENV: Protect .env from AI tools"}
     ],
     "menus": {
       "editor/title": [
@@ -75,6 +76,11 @@
     "configuration": {
       "title": "KryptENV",
       "properties": {
+        "kryptenv.aiIgnoreGurard": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn when detected AI coding tool configurations do not ignore .env files"
+        },
         "kryptenv.privacyModeOnStartup": {
           "type": "boolean",
           "default": false,

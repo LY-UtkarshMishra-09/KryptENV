@@ -5,7 +5,7 @@ const path = require("path");
 const vscode = require("vscode");
 const { createStatusBar, updateStatusBar } = require("./src/statusBar");
 const { scanText } = require("./src/scanner");
-const { checkGitignore } = require("./src/gitignoreCheck");
+const { checkGitignore, protectAIignores } = require("./src/gitignoreCheck");
 const { installPreCommitHook } = require("./src/hook");
 const { createPrivacyMode } = require("./src/privacyMode");
 const {
@@ -245,6 +245,9 @@ function activate(context) {
     ),
     vscode.commands.registerCommand("kryptenv.togglePrivacyMode", () => {
       privacyMode.toggle();
+    }),
+    vscode.commands.registerCommand("kryptenv.protectAiIgnores", () => {
+      protectAiIgnores();
     }),
     vscode.workspace.onDidOpenTextDocument(scanDocument),
     vscode.workspace.onDidChangeTextDocument((event) => {

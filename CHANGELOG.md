@@ -2,6 +2,23 @@
 
 All notable changes to **KryptENV** are documented here.
 
+## [2.4.4] - 2027-01-02
+
+### Added
+- **AI Ignore Guard:** Detects and patches missing `.env` / `.env.*` protections for Cursor (`.cursorignore`), Gemini CLI (`.geminiignore`), Gemini Code Assist (`.aiexclude`), Cline (`.clineignore`), Windsurf / Codeium (`.codeiumignore`), `.aiignore`, and Claude Code (`.claude/settings.json` `permissions.deny`).
+- `KryptENV: Protect .env from AI Tools` command (`kryptenv.protectAiIgnores`) to harden any AI tool config on demand.
+- `kryptenv.aiIgnoreGuard` setting to toggle automatic AI config warnings.
+- Unit test suite for ignore guards (`test/gitignoreCheck.test.js`).
+- Demo GIF embedded in `README.md` and excluded from `.vsix` via `.vscodeignore`.
+
+### Fixed
+- `.gitignore` coverage check no longer treats `.env.*` alone as covering `.env`.
+- Example env templates (`.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults`) no longer trigger false ignore warnings.
+- Malformed `.claude/settings.json` files are safely skipped instead of overwritten.
+- Packaging, npm CLI distribution (`files` / `bin`), and release workflow refinements across `2.4.x` patch releases.
+
+## [2.3.0] - 2027-01-02
+
 ## [2.4.2] - 2027-01-02
 
 ### Added

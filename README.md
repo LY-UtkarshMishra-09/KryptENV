@@ -3,6 +3,7 @@
 Real-time secret scanner, `.env` privacy shield, and AI Ignore Guard for VS Code and the CLI.
 
 [![Version](https://img.shields.io/github/v/tag/LY-UtkarshMishra-09/KryptENV?label=version)](https://github.com/LY-UtkarshMishra-09/KryptENV/releases)
+[![npm](https://img.shields.io/npm/v/kryptenv)](https://www.npmjs.com/package/kryptenv)
 [![License](https://img.shields.io/github/license/LY-UtkarshMishra-09/KryptENV)](LICENSE)
 
 ![KryptENV Demo](https://raw.githubusercontent.com/LY-UtkarshMishra-09/KryptENV/main/media/demo.gif)
@@ -23,7 +24,7 @@ Search for **KryptENV** in the VS Code Extensions view (or Open VSX) and click *
 
 ### CLI
 ```bash
-npx kryptenv .
+npx kryptenv@latest .
 ```
 
 ## CLI Usage

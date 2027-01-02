@@ -2,7 +2,7 @@
   "name": "kryptenv",
   "displayName": "KryptENV",
   "description": "Local-first inline secret scanner, .gitignore guard, pre-commit hook, and one-click .env remediation for VS Code.",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "publisher": "LY-UtkarshMishra-09",
   "icon": "icon.png",
   "license": "SEE LICENSE IN LICENSE",
